@@ -48,6 +48,7 @@ Item {
                 iconName: Icons.arrowClockwise
                 variant: Button.Variant.Neutral
                 size: Button.Size.Sm
+                enabled: !root.controller.loading
                 onClicked: root.controller.refresh()
             }
         }
@@ -110,7 +111,7 @@ Item {
         Rectangle {
             visible: root.controller.hasBootEnvironments
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: Math.max(40, noteText.implicitHeight + 20)
             radius: Theme.radiusMd
             color: Theme.surface
             border.color: Theme.border
@@ -129,9 +130,11 @@ Item {
                 }
 
                 Text {
+                    id: noteText
                     Layout.fillWidth: true
-                    text: qsTr("Read-only view (Stage 1). Automatic boot environments from Updates are shown separately from manual ones.")
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Automatic boot environments from Updates are marked apart from manual ones. Creating and switching them comes in a later version.")
+                    textFormat: Text.PlainText
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textXs
                     color: Theme.textSecondary

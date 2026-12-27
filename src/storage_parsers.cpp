@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -17,14 +18,65 @@ QString formatBytes(quint64 bytes)
 
     const double v = static_cast<double>(bytes);
     if (v >= TiB)
-        return QString::number(v / TiB, 'f', 2) + QStringLiteral(" TiB");
+        return QLocale().toString(v / TiB, 'f', 2) + QStringLiteral(" TiB");
     if (v >= GiB)
-        return QString::number(v / GiB, 'f', v >= 100.0 * GiB ? 0 : 1) + QStringLiteral(" GiB");
+        return QLocale().toString(v / GiB, 'f', v >= 100.0 * GiB ? 0 : 1) + QStringLiteral(" GiB");
     if (v >= MiB)
-        return QString::number(v / MiB, 'f', v >= 10.0 * MiB ? 0 : 1) + QStringLiteral(" MiB");
+        return QLocale().toString(v / MiB, 'f', v >= 10.0 * MiB ? 0 : 1) + QStringLiteral(" MiB");
     if (v >= KiB)
-        return QString::number(v / KiB, 'f', 0) + QStringLiteral(" KiB");
-    return QString::number(bytes) + QStringLiteral(" B");
+        return QLocale().toString(v / KiB, 'f', 0) + QStringLiteral(" KiB");
+    return QLocale().toString(bytes) + QStringLiteral(" B");
+}
+
+QString formatTimestamp(qint64 secsSinceEpoch)
+{
+    if (secsSinceEpoch <= 0)
+        return {};
+    return QLocale().toString(QDateTime::fromSecsSinceEpoch(secsSinceEpoch), QLocale::ShortFormat);
+}
+
+QString smartBadgeText(const SmartSummary &smart)
+{
+    if (!smart.available)
+        return {};
+    // A failing drive never reads "OK", whatever else it reports.
+    if (smart.temperatureC >= 0) {
+        return smart.healthy
+            ? QCoreApplication::translate("StorageParsers", "SMART OK · %1°C").arg(smart.temperatureC)
+            : QCoreApplication::translate("StorageParsers", "SMART Warning · %1°C").arg(smart.temperatureC);
+    }
+    return smart.healthy ? QCoreApplication::translate("StorageParsers", "SMART OK")
+                         : QCoreApplication::translate("StorageParsers", "SMART Warning");
+}
+
+QString smartDetailText(const SmartSummary &smart)
+{
+    if (smart.available) {
+        QStringList bits;
+        bits << QCoreApplication::translate("StorageParsers", "SMART Health: %1")
+                    .arg(smart.statusText.isEmpty() ? QStringLiteral("PASSED") : smart.statusText);
+        if (smart.temperatureC >= 0)
+            bits << QCoreApplication::translate("StorageParsers", "Temperature %1 °C").arg(smart.temperatureC);
+        if (smart.wearPercent >= 0)
+            bits << QCoreApplication::translate("StorageParsers", "Wear %1%").arg(smart.wearPercent);
+        if (smart.powerOnHours > 0)
+            bits << QCoreApplication::translate("StorageParsers", "Power-on %1 h").arg(QLocale().toString(smart.powerOnHours));
+        return bits.join(QStringLiteral("  ·  "));
+    }
+    if (!smart.toolInstalled)
+        return QCoreApplication::translate("StorageParsers", "SMART health unavailable — install smartmontools (pkg install smartmontools).");
+    if (smart.needsRoot)
+        return QCoreApplication::translate("StorageParsers", "Reading SMART health needs administrator rights; a later version of Disks will read it for you.");
+    return QCoreApplication::translate("StorageParsers", "SMART health is not reported for this drive.");
+}
+
+bool hasBootEnvironmentLayout(const StorageSnapshot &snap)
+{
+    for (const DatasetInfo &ds : snap.datasets) {
+        if (ds.mountPoint == QStringLiteral("/") && ds.name.contains(QStringLiteral("/ROOT/")))
+            return true;
+    }
+    return false;
 }
 
 QString sanitizeText(const QString &raw, int maxLength)
@@ -346,7 +398,7 @@ void applyZpoolStatus(const QString &output, QVector<PoolInfo> &pools)
 
 QVector<DatasetInfo> parseZfsDatasets(const QString &output)
 {
-    // Expected: zfs list -Hp -o name,used,avail,refer,usedsnap,mountpoint
+    // Expected: zfs list -Hp -o name,used,avail,refer,usedsnap,mountpoint[,creation]
     QVector<DatasetInfo> out;
     for (const QString &rawLine : output.split(QLatin1Char('\n'))) {
         const QString line = rawLine.trimmed();
@@ -363,6 +415,8 @@ QVector<DatasetInfo> parseZfsDatasets(const QString &output)
         ds.referencedBytes = cols[3].toULongLong();
         ds.snapshotsBytes = cols[4].toULongLong();
         ds.mountPoint = sanitizeText(cols[5], 160);
+        if (cols.size() > 6)
+            ds.createdSecs = cols[6].toLongLong();
         if (!ds.name.isEmpty())
             out.append(ds);
     }
@@ -396,7 +450,7 @@ QVector<SnapshotInfo> parseZfsSnapshots(const QString &output)
         bool okEpoch = false;
         const qint64 epoch = cols[3].toLongLong(&okEpoch);
         if (okEpoch && epoch > 0)
-            snap.createdText = QDateTime::fromSecsSinceEpoch(epoch).toString(QStringLiteral("yyyy-MM-dd HH:mm"));
+            snap.createdText = formatTimestamp(epoch);
         else
             snap.createdText = sanitizeText(cols[3], 48);
 
@@ -424,7 +478,10 @@ QVector<BootEnvironmentInfo> parseBectlList(const QString &output)
         be.activeNow = flags.contains(QLatin1Char('N'));
         be.activeNext = flags.contains(QLatin1Char('R'));
         be.activeOnce = flags.contains(QLatin1Char('T'));
-        be.automatic = be.name.startsWith(QStringLiteral("freesbee-"));
+        // Exactly the names Updates gives them (freesbee-helperd's
+        // Updates::newName), not any name that starts with "freesbee-".
+        static const QRegularExpression automaticName(QStringLiteral("^freesbee-\\d{4}-\\d{2}-\\d{2}-\\d{4}$"));
+        be.automatic = automaticName.match(be.name).hasMatch();
         be.mountPoint = sanitizeText(cols[2], 128);
         be.spaceText = sanitizeText(cols[3], 32);
         be.createdText = sanitizeText(cols[4], 48);
@@ -440,6 +497,12 @@ SmartSummary parseSmartctlOutput(const QString &output, bool toolInstalled)
     s.toolInstalled = toolInstalled;
     if (!toolInstalled || output.trimmed().isEmpty())
         return s;
+    // "Smartctl open device: /dev/ada0 failed: Permission denied"
+    if (output.contains(QStringLiteral("Permission denied"), Qt::CaseInsensitive) ||
+        output.contains(QStringLiteral("Operation not permitted"), Qt::CaseInsensitive)) {
+        s.needsRoot = true;
+        return s;
+    }
 
     for (const QString &rawLine : output.split(QLatin1Char('\n'))) {
         const QString line = rawLine.trimmed();
@@ -500,6 +563,21 @@ void enrichStorageSnapshot(StorageSnapshot &snap)
         }
         if (disk.summaryNote.isEmpty() && !diskPools.isEmpty())
             disk.summaryNote = QCoreApplication::translate("StorageParsers", "Pool: %1").arg(diskPools.join(QStringLiteral(", ")));
+    }
+
+    // bectl prints space and dates for people ("14.8G", "2026-11-02 09:15")
+    // in its own format; the boot environment's dataset (<pool>/ROOT/<name>)
+    // has the exact numbers, shown like everything else in the app.
+    for (BootEnvironmentInfo &be : snap.bootEnvironments) {
+        const QString suffix = QStringLiteral("/ROOT/") + be.name;
+        for (const DatasetInfo &ds : snap.datasets) {
+            if (!ds.name.endsWith(suffix))
+                continue;
+            be.spaceText = formatBytes(ds.usedBytes);
+            if (ds.createdSecs > 0)
+                be.createdText = formatTimestamp(ds.createdSecs);
+            break;
+        }
     }
 }
 

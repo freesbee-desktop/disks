@@ -16,8 +16,13 @@ set(disks_ts_files
     ${CMAKE_CURRENT_SOURCE_DIR}/freesbee-disks_pt_BR.ts
 )
 
+# Each platform compiles only its own backend; list both, so lupdate on one
+# platform does not drop the other's strings.
 qt_add_lupdate(
     SOURCE_TARGETS disks_core freesbee-disks
+    SOURCES
+        ${PROJECT_SOURCE_DIR}/src/backend/freebsd_backend.cpp
+        ${PROJECT_SOURCE_DIR}/src/backend/linux_backend.cpp
     TS_FILES ${disks_ts_files}
     NO_GLOBAL_TARGET
     LUPDATE_TARGET disks_update_translations

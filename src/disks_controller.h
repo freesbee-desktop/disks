@@ -3,10 +3,13 @@
 #include "backend/storage_backend.h"
 
 #include <QObject>
+#include <QPointer>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 #include <memory>
+
+class QThread;
 
 class DisksController final : public QObject {
     Q_OBJECT
@@ -25,6 +28,10 @@ class DisksController final : public QObject {
     Q_PROPERTY(bool smartctlInstalled READ smartctlInstalled NOTIFY snapshotChanged)
     Q_PROPERTY(QString beUnavailableReason READ beUnavailableReason NOTIFY snapshotChanged)
     Q_PROPERTY(bool allPoolsOnline READ allPoolsOnline NOTIFY snapshotChanged)
+    // loaded: the first reading arrived; loading: a reading is under way
+    // (geom, zpool, zfs, bectl and smartctl run off the UI thread).
+    Q_PROPERTY(bool loaded READ loaded NOTIFY loadingChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
 
     // Disks
     Q_PROPERTY(QVariantList disks READ disks NOTIFY snapshotChanged)
@@ -52,6 +59,7 @@ public:
                              bool startDark,
                              const QString &initialPage,
                              QObject *parent = nullptr);
+    ~DisksController() override;
 
     QString appVersion() const;
     bool demoMode() const { return m_backend && m_backend->isDemo(); }
@@ -65,6 +73,8 @@ public:
     bool smartctlInstalled() const { return m_snapshot.smartctlInstalled; }
     QString beUnavailableReason() const { return m_snapshot.beUnavailableReason; }
     bool allPoolsOnline() const;
+    bool loaded() const { return m_loaded; }
+    bool loading() const { return m_loading; }
 
     QVariantList disks() const { return m_disksModel; }
     int selectedDiskIndex() const { return m_selectedDiskIndex; }
@@ -96,9 +106,11 @@ signals:
     void selectedDatasetChanged();
     void selectedBeChanged();
     void statusMessageChanged();
+    void loadingChanged();
 
 private:
     void rebuildModels();
+    void apply(const freesbee::disks::StorageSnapshot &snapshot);
     void setStatus(const QString &msg);
 
     std::unique_ptr<freesbee::disks::StorageBackend> m_backend;
@@ -115,4 +127,7 @@ private:
     int m_selectedDatasetIndex = 0;
     int m_selectedBeIndex = 0;
     QString m_statusMessage;
+    bool m_loaded = false;
+    bool m_loading = false;
+    QPointer<QThread> m_worker;
 };

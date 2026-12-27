@@ -2,6 +2,7 @@
 #include "storage_parsers.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 
 namespace freesbee::disks {
 
@@ -9,6 +10,13 @@ namespace {
 constexpr quint64 MiB = 1024ULL * 1024ULL;
 constexpr quint64 GiB = 1024ULL * MiB;
 constexpr quint64 TiB = 1024ULL * GiB;
+
+// Sample dates shown like real ones: in the locale's short format.
+QString demoWhen(const char *isoDateTime)
+{
+    return formatTimestamp(QDateTime::fromString(QString::fromLatin1(isoDateTime), QStringLiteral("yyyy-MM-dd HH:mm"))
+                               .toSecsSinceEpoch());
+}
 }
 
 DemoBackend::DemoBackend(bool withoutZfs)
@@ -31,13 +39,13 @@ StorageSnapshot DemoBackend::query()
     nvme.sizeBytes = static_cast<quint64>(931.5 * GiB);
     nvme.sectorSize = 512;
     nvme.removable = false;
-    nvme.summaryNote = m_withoutZfs ? QStringLiteral("UFS Root (/)") : QStringLiteral("System pool (zroot)");
+    nvme.summaryNote = m_withoutZfs ? QCoreApplication::translate("DemoBackend", "UFS Root (/)") : QCoreApplication::translate("DemoBackend", "System pool (zroot)");
     nvme.smart = {true, true, true, 36, 2, 1420, QStringLiteral("PASSED")};
     nvme.partitions = {
-        {QStringLiteral("nvd0p1"), 1, QStringLiteral("efi"), QStringLiteral("EFI System (/boot/efi)"), 260ULL * MiB, 0.0},
-        {QStringLiteral("nvd0p2"), 2, QStringLiteral("freebsd-swap"), QStringLiteral("Swap (active)"), 4ULL * GiB, 0.0},
+        {QStringLiteral("nvd0p1"), 1, QStringLiteral("efi"), QCoreApplication::translate("DemoBackend", "EFI System (/boot/efi)"), 260ULL * MiB, 0.0},
+        {QStringLiteral("nvd0p2"), 2, QStringLiteral("freebsd-swap"), QCoreApplication::translate("DemoBackend", "Swap (active)"), 4ULL * GiB, 0.0},
         {QStringLiteral("nvd0p3"), 3, m_withoutZfs ? QStringLiteral("freebsd-ufs") : QStringLiteral("freebsd-zfs"),
-         m_withoutZfs ? QStringLiteral("FreeBSD UFS (/)") : QStringLiteral("ZFS Pool: zroot"),
+         m_withoutZfs ? QCoreApplication::translate("DemoBackend", "FreeBSD UFS (/)") : QStringLiteral("ZFS Pool: zroot"),
          static_cast<quint64>(927.2 * GiB), 0.0},
     };
 
@@ -104,11 +112,11 @@ StorageSnapshot DemoBackend::query()
                        static_cast<quint64>(2.4 * GiB), {
                            {QStringLiteral("zroot/ROOT/default@freesbee-2026-12-25"), QStringLiteral("zroot/ROOT/default"),
                             QStringLiteral("freesbee-2026-12-25"), static_cast<quint64>(1.5 * GiB),
-                            static_cast<quint64>(12.4 * GiB), QStringLiteral("2026-12-25 18:40"),
+                            static_cast<quint64>(12.4 * GiB), demoWhen("2026-12-25 18:40"),
                             QStringLiteral("/.zfs/snapshot/freesbee-2026-12-25")},
                            {QStringLiteral("zroot/ROOT/default@before-15.1-upgrade"), QStringLiteral("zroot/ROOT/default"),
                             QStringLiteral("before-15.1-upgrade"), 920ULL * MiB,
-                            static_cast<quint64>(11.9 * GiB), QStringLiteral("2026-12-10 21:05"),
+                            static_cast<quint64>(11.9 * GiB), demoWhen("2026-12-10 21:05"),
                             QStringLiteral("/.zfs/snapshot/before-15.1-upgrade")},
                        }};
 
@@ -117,15 +125,15 @@ StorageSnapshot DemoBackend::query()
                        static_cast<quint64>(4.2 * GiB), {
                            {QStringLiteral("zroot/usr/home@weekly-2026-12-26"), QStringLiteral("zroot/usr/home"),
                             QStringLiteral("weekly-2026-12-26"), static_cast<quint64>(1.4 * GiB),
-                            static_cast<quint64>(138.4 * GiB), QStringLiteral("2026-12-26 03:00"),
+                            static_cast<quint64>(138.4 * GiB), demoWhen("2026-12-26 03:00"),
                             QStringLiteral("/usr/home/.zfs/snapshot/weekly-2026-12-26")},
                            {QStringLiteral("zroot/usr/home@pre-upgrade-2026-12-20"), QStringLiteral("zroot/usr/home"),
                             QStringLiteral("pre-upgrade-2026-12-20"), 680ULL * MiB,
-                            static_cast<quint64>(136.1 * GiB), QStringLiteral("2026-12-20 14:12"),
+                            static_cast<quint64>(136.1 * GiB), demoWhen("2026-12-20 14:12"),
                             QStringLiteral("/usr/home/.zfs/snapshot/pre-upgrade-2026-12-20")},
                            {QStringLiteral("zroot/usr/home@weekly-2026-12-19"), QStringLiteral("zroot/usr/home"),
                             QStringLiteral("weekly-2026-12-19"), static_cast<quint64>(2.1 * GiB),
-                            static_cast<quint64>(135.8 * GiB), QStringLiteral("2026-12-19 03:00"),
+                            static_cast<quint64>(135.8 * GiB), demoWhen("2026-12-19 03:00"),
                             QStringLiteral("/usr/home/.zfs/snapshot/weekly-2026-12-19")},
                        }};
 
@@ -138,7 +146,7 @@ StorageSnapshot DemoBackend::query()
                         static_cast<quint64>(18.5 * GiB), {
                             {QStringLiteral("tank/media@monthly-2026-12"), QStringLiteral("tank/media"),
                              QStringLiteral("monthly-2026-12"), static_cast<quint64>(18.5 * GiB),
-                             static_cast<quint64>(1.40 * TiB), QStringLiteral("2026-12-01 00:00"),
+                             static_cast<quint64>(1.40 * TiB), demoWhen("2026-12-01 00:00"),
                              QStringLiteral("/tank/media/.zfs/snapshot/monthly-2026-12")},
                         }};
 
@@ -150,13 +158,13 @@ StorageSnapshot DemoBackend::query()
 
     snap.bootEnvironments = {
         {QStringLiteral("default"), true, true, false, false, QStringLiteral("/"),
-         QStringLiteral("14.8G"), QStringLiteral("2026-11-02 09:15")},
+         formatBytes(static_cast<quint64>(14.8 * GiB)), demoWhen("2026-11-02 09:15")},
         {QStringLiteral("freesbee-2026-12-25-1840"), false, false, false, true, QStringLiteral("-"),
-         QStringLiteral("2.1G"), QStringLiteral("2026-12-25 18:40")},
+         formatBytes(static_cast<quint64>(2.1 * GiB)), demoWhen("2026-12-25 18:40")},
         {QStringLiteral("freesbee-2026-12-18-0912"), false, false, false, true, QStringLiteral("-"),
-         QStringLiteral("1.6G"), QStringLiteral("2026-12-18 09:12")},
+         formatBytes(static_cast<quint64>(1.6 * GiB)), demoWhen("2026-12-18 09:12")},
         {QStringLiteral("pre-gpu-driver"), false, false, false, false, QStringLiteral("-"),
-         QStringLiteral("840M"), QStringLiteral("2026-12-10 21:05")},
+         formatBytes(840ULL * MiB), demoWhen("2026-12-10 21:05")},
     };
 
     enrichStorageSnapshot(snap);

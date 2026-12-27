@@ -6,7 +6,7 @@ O Discos exibe os discos físicos, pools ZFS, datasets, snapshots e ambientes de
 
 ### Discos
 - Lista discos físicos e unidades USB removíveis (`geom disk list`, `gpart show`), com modelo, número de série, esquema de partições e barra proporcional de partições.
-- Mostra a saúde SMART e a temperatura quando o `smartmontools` está instalado (`pkg install smartmontools`).
+- Mostra a saúde SMART e a temperatura quando o `smartmontools` está instalado (`pkg install smartmontools`). A leitura precisa de permissão de administrador, então por enquanto um usuário comum vê um aviso no lugar.
 
 ### Pools
 - Exibe os pools ZFS importados (`zpool list`, `zpool status`) com estado (`ONLINE`, `DEGRADED`, `FAULTED`), barra de capacidade, resumo do último *scrub*, topologia de vdevs e contadores de erro `READ` / `WRITE` / `CKSUM`.

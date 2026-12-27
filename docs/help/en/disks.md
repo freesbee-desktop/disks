@@ -6,7 +6,7 @@ Disks shows physical drives, ZFS pools, datasets, snapshots, and boot environmen
 
 ### Disks
 - Lists physical drives and removable USB media (`geom disk list`, `gpart show`), including model, serial number, partition scheme, and proportional partition layout.
-- Shows SMART drive health and temperature when `smartmontools` is installed (`pkg install smartmontools`).
+- Shows SMART drive health and temperature when `smartmontools` is installed (`pkg install smartmontools`). Reading it needs administrator rights, so for now a normal user sees a note instead.
 
 ### Pools
 - Displays imported ZFS pools (`zpool list`, `zpool status`) with health state (`ONLINE`, `DEGRADED`, `FAULTED`), capacity bar, last scrub summary, vdev topology, and `READ` / `WRITE` / `CKSUM` error counters.

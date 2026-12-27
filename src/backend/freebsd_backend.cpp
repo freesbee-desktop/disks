@@ -20,13 +20,16 @@ constexpr qint64 kMaxCmdOutputBytes = 4LL * 1024LL * 1024LL;
 bool runReadOnlyCommand(const QString &absPath,
                         const QStringList &args,
                         QString *stdoutOut,
-                        int *exitCodeOut = nullptr)
+                        int *exitCodeOut = nullptr,
+                        bool withErrors = false)
 {
     const QFileInfo fi(absPath);
     if (!fi.exists() || !fi.isExecutable())
         return false;
 
     QProcess proc;
+    if (withErrors)
+        proc.setProcessChannelMode(QProcess::MergedChannels); // to see "Permission denied"
     proc.start(absPath, args);
     if (!proc.waitForStarted(3000))
         return false;
@@ -94,15 +97,23 @@ StorageSnapshot FreeBsdBackend::query()
     // Optional SMART health via smartmontools
     const QString smartctlPath = QStringLiteral("/usr/local/sbin/smartctl");
     snap.smartctlInstalled = QFileInfo(smartctlPath).isExecutable();
+    // smartctl needs root to reach the drive: once one says so, the others
+    // would too, so they are not asked (each try can take seconds).
+    bool smartNeedsRoot = false;
     for (DiskInfo &disk : snap.disks) {
         disk.smart.toolInstalled = snap.smartctlInstalled;
+        if (smartNeedsRoot) {
+            disk.smart.needsRoot = true;
+            continue;
+        }
         if (snap.smartctlInstalled && !disk.removable && isSafeDeviceLeafName(disk.name)) {
             QString smartOut;
             int ec = 0;
             runReadOnlyCommand(smartctlPath, {QStringLiteral("-H"), QStringLiteral("-A"),
                                               QStringLiteral("/dev/") + disk.name},
-                               &smartOut, &ec);
+                               &smartOut, &ec, true);
             disk.smart = parseSmartctlOutput(smartOut, true);
+            smartNeedsRoot = disk.smart.needsRoot;
         }
     }
 
@@ -129,7 +140,7 @@ StorageSnapshot FreeBsdBackend::query()
         QString zfsOut;
         if (runReadOnlyCommand(QStringLiteral("/sbin/zfs"),
                                {QStringLiteral("list"), QStringLiteral("-Hp"), QStringLiteral("-o"),
-                                QStringLiteral("name,used,avail,refer,usedsnap,mountpoint")},
+                                QStringLiteral("name,used,avail,refer,usedsnap,mountpoint,creation")},
                                &zfsOut)) {
             snap.datasets = parseZfsDatasets(zfsOut);
         }
@@ -160,19 +171,20 @@ StorageSnapshot FreeBsdBackend::query()
         snap.zfsSummary = QCoreApplication::translate("FreeBsdBackend", "No ZFS pools detected");
     }
 
-    // 4. Boot Environments (bectl)
-    int beCheckCode = 1;
-    QString beDummy;
-    if (runReadOnlyCommand(QStringLiteral("/sbin/bectl"), {QStringLiteral("check")}, &beDummy, &beCheckCode) && beCheckCode == 0) {
-        snap.hasBootEnvironments = true;
-        QString beListOut;
-        if (runReadOnlyCommand(QStringLiteral("/sbin/bectl"), {QStringLiteral("list"), QStringLiteral("-H")}, &beListOut))
-            snap.bootEnvironments = parseBectlList(beListOut);
-    } else {
-        snap.hasBootEnvironments = false;
-        snap.beUnavailableReason = QCoreApplication::translate(
-            "FreeBsdBackend",
-            "Boot environments require FreeBSD installed on a ZFS root pool with a zroot/ROOT dataset layout.");
+    // 4. Boot Environments (bectl). The list is what counts: `bectl check`
+    // alone can fail for a user on a system that has them.
+    QString beListOut;
+    if (runReadOnlyCommand(QStringLiteral("/sbin/bectl"), {QStringLiteral("list"), QStringLiteral("-H")}, &beListOut))
+        snap.bootEnvironments = parseBectlList(beListOut);
+    snap.hasBootEnvironments = !snap.bootEnvironments.isEmpty();
+    if (!snap.hasBootEnvironments) {
+        snap.beUnavailableReason = hasBootEnvironmentLayout(snap)
+            ? QCoreApplication::translate(
+                  "FreeBsdBackend",
+                  "This computer has boot environments, but Disks could not read them (bectl list failed).")
+            : QCoreApplication::translate(
+                  "FreeBsdBackend",
+                  "Boot environments require FreeBSD installed on a ZFS root pool with a zroot/ROOT dataset layout.");
     }
 
     enrichStorageSnapshot(snap);

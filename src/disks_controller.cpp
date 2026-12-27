@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QThread>
 #include <QUrl>
 
 using namespace freesbee::disks;
@@ -20,6 +21,13 @@ DisksController::DisksController(std::unique_ptr<StorageBackend> backend,
     , m_initialPage(initialPage)
 {
     refresh();
+}
+
+// A reading under way finishes first (each command has its own timeout).
+DisksController::~DisksController()
+{
+    if (m_worker)
+        m_worker->wait();
 }
 
 QString DisksController::appVersion() const
@@ -88,10 +96,36 @@ QVariantMap DisksController::selectedBe() const
 
 void DisksController::refresh()
 {
-    if (!m_backend)
+    if (!m_backend || m_loading)
         return;
 
-    m_snapshot = m_backend->query();
+    // The demo answers at once and its screenshots need the data on the
+    // first frame; the real reading runs many commands, so it gets a thread.
+    if (m_backend->isDemo()) {
+        apply(m_backend->query());
+        return;
+    }
+
+    m_loading = true;
+    emit loadingChanged();
+    freesbee::disks::StorageBackend *backend = m_backend.get();
+    QPointer<DisksController> self(this);
+    m_worker = QThread::create([backend, self]() {
+        const StorageSnapshot snapshot = backend->query();
+        if (!self)
+            return;
+        QMetaObject::invokeMethod(self, [self, snapshot]() {
+            if (self)
+                self->apply(snapshot);
+        }, Qt::QueuedConnection);
+    });
+    connect(m_worker, &QThread::finished, m_worker, &QObject::deleteLater);
+    m_worker->start();
+}
+
+void DisksController::apply(const StorageSnapshot &snapshot)
+{
+    m_snapshot = snapshot;
     rebuildModels();
 
     if (m_disksModel.isEmpty())
@@ -121,6 +155,10 @@ void DisksController::refresh()
     emit selectedDiskChanged();
     emit selectedDatasetChanged();
     emit selectedBeChanged();
+
+    m_loaded = true;
+    m_loading = false;
+    emit loadingChanged();
 }
 
 void DisksController::rebuildModels()
@@ -143,28 +181,8 @@ void DisksController::rebuildModels()
         dm.insert(QStringLiteral("smartToolInstalled"), d.smart.toolInstalled);
         dm.insert(QStringLiteral("smartHealthy"), d.smart.healthy);
 
-        QString smartBadge;
-        QString smartDetail;
-        if (d.smart.available) {
-            smartBadge = d.smart.temperatureC >= 0
-                ? tr("SMART OK · %1°C").arg(d.smart.temperatureC)
-                : (d.smart.healthy ? tr("SMART OK") : tr("SMART Warning"));
-            QStringList bits;
-            bits << tr("SMART Health: %1").arg(d.smart.statusText.isEmpty() ? QStringLiteral("PASSED") : d.smart.statusText);
-            if (d.smart.temperatureC >= 0)
-                bits << tr("Temperature %1 °C").arg(d.smart.temperatureC);
-            if (d.smart.wearPercent >= 0)
-                bits << tr("Wear %1%").arg(d.smart.wearPercent);
-            if (d.smart.powerOnHours > 0)
-                bits << tr("Power-on %1 h").arg(d.smart.powerOnHours);
-            smartDetail = bits.join(QStringLiteral("  ·  "));
-        } else if (!d.smart.toolInstalled) {
-            smartDetail = tr("SMART health unavailable — install smartmontools (pkg install smartmontools).");
-        } else {
-            smartDetail = tr("SMART health is not reported for this drive.");
-        }
-        dm.insert(QStringLiteral("smartBadge"), smartBadge);
-        dm.insert(QStringLiteral("smartDetail"), smartDetail);
+        dm.insert(QStringLiteral("smartBadge"), smartBadgeText(d.smart));
+        dm.insert(QStringLiteral("smartDetail"), smartDetailText(d.smart));
 
         QVariantList parts;
         for (const PartitionInfo &p : d.partitions) {

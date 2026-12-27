@@ -316,6 +316,25 @@ Item {
         }
     }
 
+    // Until the first reading arrives, rather than empty pages that would
+    // claim there are no pools or boot environments.
+    Rectangle {
+        x: 228
+        width: parent.width - x
+        height: parent.height
+        visible: !root.controller.loaded
+        color: Theme.background
+
+        Text {
+            anchors.centerIn: parent
+            text: qsTr("Reading disks…")
+            textFormat: Text.PlainText
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
+            color: Theme.textSecondary
+        }
+    }
+
     AboutDialog {
         id: aboutDialog
         appVersion: root.controller.appVersion

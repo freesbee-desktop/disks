@@ -1,6 +1,7 @@
 #include "backend/demo_backend.h"
 #include "storage_parsers.h"
 
+#include <QDateTime>
 #include <QLocale>
 #include <cstdio>
 #include <cstdlib>
@@ -164,12 +165,60 @@ void testSecurityBoundaries()
     expect(parseBectlList(QStringLiteral("badrow\n")).isEmpty(), "malformed bectl line ignored");
 }
 
+// A failing drive must never read "OK", even when it reports a temperature
+// (nearly all do).
+void testSmartReporting()
+{
+    const SmartSummary failing = parseSmartctlOutput(QStringLiteral(
+        "SMART overall-health self-assessment test result: FAILED!\n"
+        "Temperature:                        51 Celsius\n"), true);
+    expect(failing.available && !failing.healthy, "FAILED is parsed as unhealthy");
+    expect(smartBadgeText(failing).contains(QStringLiteral("Warning")) && !smartBadgeText(failing).contains(QStringLiteral("OK")),
+           "a failing drive with a temperature shows a warning, not OK");
+
+    const SmartSummary denied = parseSmartctlOutput(QStringLiteral(
+        "smartctl 7.4 2023-08-01 r5530 [FreeBSD 15.1-RELEASE amd64] (local build)\n"
+        "Smartctl open device: /dev/ada0 failed: Permission denied\n"), true);
+    expect(denied.needsRoot && !denied.available, "Permission denied is recognized");
+    expect(smartDetailText(denied).contains(QStringLiteral("administrator")), "the detail says rights are needed");
+}
+
+void testBootEnvironmentDetails()
+{
+    const auto bes = parseBectlList(QStringLiteral(
+        "freesbee-test\t-\t-\t1G\t2026-12-01 10:00\n"
+        "freesbee-2026-12-25-1840\t-\t-\t2.1G\t2026-12-25 18:40\n"));
+    expect(bes.size() == 2 && !bes[0].automatic && bes[1].automatic,
+           "only Updates' own names count as automatic");
+
+    StorageSnapshot snap;
+    snap.bootEnvironments = bes;
+    DatasetInfo root;
+    root.name = QStringLiteral("zroot/ROOT/freesbee-2026-12-25-1840");
+    root.mountPoint = QStringLiteral("-");
+    root.usedBytes = 2254857830ULL; // 2.1 GiB
+    root.createdSecs = QDateTime(QDate(2026, 12, 25), QTime(18, 40)).toSecsSinceEpoch();
+    snap.datasets = {root};
+    QLocale::setDefault(QLocale(QLocale::Portuguese, QLocale::Brazil));
+    enrichStorageSnapshot(snap);
+    expect(snap.bootEnvironments[1].spaceText == QStringLiteral("2,1 GiB"), "boot environment space from its dataset, in the locale");
+    expect(snap.bootEnvironments[1].createdText.startsWith(QStringLiteral("25/12/2026")), "boot environment date in the locale");
+    expect(snap.bootEnvironments[0].spaceText == QStringLiteral("1G"), "without a dataset, bectl's text stays");
+    QLocale::setDefault(QLocale::c());
+
+    expect(!hasBootEnvironmentLayout(snap), "no ROOT dataset mounted at /");
+    snap.datasets[0].mountPoint = QStringLiteral("/");
+    expect(hasBootEnvironmentLayout(snap), "a ROOT dataset at / means boot environments exist");
+}
+
 } // namespace
 
 int main()
 {
     QLocale::setDefault(QLocale::c());
 
+    testSmartReporting();
+    testBootEnvironmentDetails();
     testFreeBsdParsers();
     testDemoBackends();
     testSecurityBoundaries();

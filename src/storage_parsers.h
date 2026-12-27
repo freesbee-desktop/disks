@@ -8,7 +8,13 @@
 
 namespace freesbee::disks {
 
-QString formatBytes(quint64 bytes);
+QString formatBytes(quint64 bytes);           // locale-aware: "4,2 GiB" in pt_BR
+QString formatTimestamp(qint64 secsSinceEpoch); // the locale's short date and time
+QString smartBadgeText(const SmartSummary &smart);  // the card's pill; empty when unknown
+QString smartDetailText(const SmartSummary &smart); // the detail line under the partitions
+// True when a dataset under <pool>/ROOT/ is mounted at "/": the system has
+// boot environments even if bectl could not list them.
+bool hasBootEnvironmentLayout(const StorageSnapshot &snap);
 QString sanitizeText(const QString &raw, int maxLength = 160);
 bool isSafeExternalUrl(const QString &url);
 bool isSafeSnapshotBrowsePath(const QString &mountPoint, const QString &snapShortName, QString *resolvedPath = nullptr);

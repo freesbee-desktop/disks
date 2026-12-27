@@ -39,6 +39,7 @@ Item {
                 iconName: Icons.arrowClockwise
                 variant: Button.Variant.Neutral
                 size: Button.Size.Sm
+                enabled: !root.controller.loading
                 onClicked: root.controller.refresh()
             }
         }

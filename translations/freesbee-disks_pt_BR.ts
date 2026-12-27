@@ -57,7 +57,7 @@
 <context>
     <name>BootEnvsPage</name>
     <message>
-        <location filename="../qml/BootEnvsPage.qml" line="+28"/>
+        <location filename="../qml/BootEnvsPage.qml" line="+30"/>
         <source>Boot Environments</source>
         <translation>Ambientes de boot</translation>
     </message>
@@ -67,7 +67,7 @@
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Boot Environments Not Available</source>
         <translation>Ambientes de boot indisponíveis</translation>
     </message>
@@ -78,8 +78,8 @@
     </message>
     <message>
         <location line="+33"/>
-        <source>Read-only view (Stage 1). Automatic boot environments from Updates are shown separately from manual ones.</source>
-        <translation>Visualização somente leitura (Estágio 1). Ambientes de boot automáticos de Atualizações são diferenciados dos manuais.</translation>
+        <source>Automatic boot environments from Updates are marked apart from manual ones. Creating and switching them comes in a later version.</source>
+        <translation>Os ambientes de boot automáticos das Atualizações aparecem separados dos manuais. Criar e trocar de ambiente virá numa versão futura.</translation>
     </message>
     <message>
         <location line="+38"/>
@@ -135,7 +135,7 @@
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>No ZFS Datasets Available</source>
         <translation>Nenhum dataset ZFS disponível</translation>
     </message>
@@ -198,7 +198,32 @@
 <context>
     <name>DemoBackend</name>
     <message>
-        <location filename="../src/backend/demo_backend.cpp" line="+65"/>
+        <location filename="../src/backend/demo_backend.cpp" line="+42"/>
+        <source>UFS Root (/)</source>
+        <translation>Raiz UFS (/)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>System pool (zroot)</source>
+        <translation>Pool do sistema (zroot)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>EFI System (/boot/efi)</source>
+        <translation>Sistema EFI (/boot/efi)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Swap (active)</source>
+        <translation>Swap (em uso)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>FreeBSD UFS (/)</source>
+        <translation>FreeBSD UFS (/)</translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>No ZFS pools detected</source>
         <translation>Nenhum pool ZFS detectado</translation>
     </message>
@@ -211,52 +236,7 @@
 <context>
     <name>DisksController</name>
     <message>
-        <location filename="../src/disks_controller.cpp" line="+150"/>
-        <source>SMART OK · %1°C</source>
-        <translation>SMART OK · %1°C</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>SMART OK</source>
-        <translation>SMART OK</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>SMART Warning</source>
-        <translation>Alerta SMART</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>SMART Health: %1</source>
-        <translation>Saúde SMART: %1</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Temperature %1 °C</source>
-        <translation>Temperatura %1 °C</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Wear %1%</source>
-        <translation>Desgaste %1%</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Power-on %1 h</source>
-        <translation>Ligado %1 h</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>SMART health unavailable — install smartmontools (pkg install smartmontools).</source>
-        <translation>Saúde SMART indisponível — instale o smartmontools (pkg install smartmontools).</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>SMART health is not reported for this drive.</source>
-        <translation>A saúde SMART não é reportada por esta unidade.</translation>
-    </message>
-    <message>
-        <location line="+30"/>
+        <location filename="../src/disks_controller.cpp" line="+212"/>
         <source>No scrub recorded yet.</source>
         <translation>Nenhum scrub registrado ainda.</translation>
     </message>
@@ -276,7 +256,7 @@
         <translation>Modo demonstração: abriria %1 no Arquivos.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+22"/>
         <source>Snapshot directory is not mounted: %1</source>
         <translation>Diretório do snapshot não está montado: %1</translation>
     </message>
@@ -362,11 +342,16 @@
         <source>Attention needed</source>
         <translation>Atenção necessária</translation>
     </message>
+    <message>
+        <location line="+97"/>
+        <source>Reading disks…</source>
+        <translation>Lendo os discos…</translation>
+    </message>
 </context>
 <context>
     <name>FreeBsdBackend</name>
     <message>
-        <location filename="../src/backend/freebsd_backend.cpp" line="+126"/>
+        <location filename="../src/backend/freebsd_backend.cpp" line="+136"/>
         <source>OpenZFS · 1 pool</source>
         <translation>OpenZFS · 1 pool</translation>
     </message>
@@ -376,12 +361,17 @@
         <translation>OpenZFS · %1 pools</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>No ZFS pools detected</source>
         <translation>Nenhum pool ZFS detectado</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+11"/>
+        <source>This computer has boot environments, but Disks could not read them (bectl list failed).</source>
+        <translation>Este computador tem ambientes de boot, mas o Discos não conseguiu lê-los (bectl list falhou).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Boot environments require FreeBSD installed on a ZFS root pool with a zroot/ROOT dataset layout.</source>
         <translation>Ambientes de boot exigem o FreeBSD instalado em um pool ZFS raiz com o layout de datasets zroot/ROOT.</translation>
     </message>
@@ -416,7 +406,7 @@
 <context>
     <name>PhysicalDisksPage</name>
     <message>
-        <location filename="../qml/PhysicalDisksPage.qml" line="+45"/>
+        <location filename="../qml/PhysicalDisksPage.qml" line="+46"/>
         <source>Disks</source>
         <translation>Discos</translation>
     </message>
@@ -431,17 +421,17 @@
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location line="+163"/>
+        <location line="+164"/>
         <source>Serial %1  ·  %2 sectors  ·  %3 scheme  ·  %4</source>
         <translation>Série %1  ·  setores %2  ·  esquema %3  ·  %4</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+74"/>
         <source>Partition</source>
         <translation>Partição</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
@@ -451,7 +441,7 @@
         <translation>Uso / Montagem</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
@@ -469,7 +459,7 @@
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>No ZFS Pools Found</source>
         <translation>Nenhum pool ZFS encontrado</translation>
     </message>
@@ -497,7 +487,62 @@
 <context>
     <name>StorageParsers</name>
     <message>
-        <location filename="../src/storage_parsers.cpp" line="+178"/>
+        <location filename="../src/storage_parsers.cpp" line="+45"/>
+        <source>SMART OK · %1°C</source>
+        <translation>SMART OK · %1°C</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>SMART Warning · %1°C</source>
+        <translation>Alerta SMART · %1°C</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>SMART OK</source>
+        <translation>SMART OK</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>SMART Warning</source>
+        <translation>Alerta SMART</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>SMART Health: %1</source>
+        <translation>Saúde SMART: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Temperature %1 °C</source>
+        <translation>Temperatura %1 °C</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wear %1%</source>
+        <translation>Desgaste %1%</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Power-on %1 h</source>
+        <translation>Ligado %1 h</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>SMART health unavailable — install smartmontools (pkg install smartmontools).</source>
+        <translation>Saúde SMART indisponível — instale o smartmontools (pkg install smartmontools).</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reading SMART health needs administrator rights; a later version of Disks will read it for you.</source>
+        <translation>Ler a saúde SMART precisa de permissão de administrador; uma versão futura do Discos fará essa leitura para você.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>SMART health is not reported for this drive.</source>
+        <translation>A saúde SMART não é reportada por esta unidade.</translation>
+    </message>
+    <message>
+        <location line="+171"/>
         <source>EFI System</source>
         <translation>Sistema EFI</translation>
     </message>
@@ -527,7 +572,7 @@
         <translation>FAT / exFAT</translation>
     </message>
     <message>
-        <location line="+297"/>
+        <location line="+308"/>
         <source>ZFS Pool: %1</source>
         <translation>Pool ZFS: %1</translation>
     </message>

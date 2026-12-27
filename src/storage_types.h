@@ -23,6 +23,7 @@ struct SmartSummary {
     int wearPercent = -1;
     quint64 powerOnHours = 0;
     QString statusText;
+    bool needsRoot = false;    // smartctl could not open the device as this user
 };
 
 struct DiskInfo {
@@ -82,6 +83,7 @@ struct DatasetInfo {
     quint64 referencedBytes = 0;
     quint64 snapshotsBytes = 0;
     QVector<SnapshotInfo> snapshots;
+    qint64 createdSecs = 0;    // creation, seconds since the epoch (0: unknown)
 };
 
 struct BootEnvironmentInfo {

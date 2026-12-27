@@ -6,9 +6,9 @@ Disks, OpenZFS pools, datasets, snapshots, and boot environments for the [Freesb
 
 ## Features
 
-Stage 1 is a read-only storage viewer designed for FreeBSD with zero privilege prompts:
+This first version is a read-only storage viewer for FreeBSD that never asks for a password:
 
-- **Physical Disks:** inspects attached drives (`geom disk list`), proportional partition layouts (`gpart show`), mount points, and optional SMART health (`smartctl` when installed and readable).
+- **Physical Disks:** inspects attached drives (`geom disk list`), proportional partition layouts (`gpart show`), mount points, and optional SMART health (`smartctl` when installed; reading it needs administrator rights, so a normal user sees a note instead).
 - **OpenZFS Pools:** shows pool health (`ONLINE`, `DEGRADED`, `FAULTED`), capacity and fragmentation, last scrub summary, and per-vdev `READ` / `WRITE` / `CKSUM` error counters (`zpool list`, `zpool status`).
 - **Datasets & Snapshots:** lists ZFS datasets with used, available, compression ratio, and mount points (`zfs list`), alongside snapshots with one-click **Browse in Files** into `<mountpoint>/.zfs/snapshot/<name>`.
 - **Boot Environments:** displays FreeBSD boot environments (`bectl list`), clearly distinguishing the currently running environment, the next-boot target, automatic `freesbee-*` update snapshots, and manual entries, with a graceful explanation on non-ZFS systems.
