@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Disks
+Name[pt_BR]=Discos
+GenericName=Disk and ZFS Manager
+GenericName[pt_BR]=Gerenciador de Discos e ZFS
+Comment=Inspect disks, ZFS pools, datasets, snapshots, and boot environments
+Comment[pt_BR]=Inspecione discos, pools ZFS, datasets, snapshots e ambientes de boot
+Exec=freesbee-disks
+Icon=freesbee-disks
+Terminal=false
+Categories=System;Utility;
+Keywords=disks;storage;zfs;pool;dataset;snapshot;boot environment;bectl;restore;usb;smart;partition;
+Keywords[pt_BR]=discos;armazenamento;zfs;pool;dataset;snapshot;ambiente de boot;bectl;restaurar;usb;smart;partição;
